@@ -5,9 +5,7 @@ const OpenAI = require("openai");
 const app = express();
 const PORT = process.env.PORT || 10000;
 
-app.use(cors({
-  origin: "https://broad-dentist-tvla7.ship.place"
-}));
+app.use(cors());
 
 app.use(express.json({ limit: "1mb" }));
 
