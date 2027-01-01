@@ -1,22 +1,16 @@
 const express = require("express");
 const cors = require("cors");
-const OpenAI = require("openai");
 
 const app = express();
 const PORT = process.env.PORT || 10000;
 
 app.use(cors());
-
 app.use(express.json({ limit: "1mb" }));
-
-const openai = new OpenAI({
-  apiKey: process.env.OPENAI_API_KEY
-});
 
 app.get("/", (req, res) => {
   res.json({
     status: "online",
-    name: "WILLIAMS AI 2.0"
+    name: "NEXUS AI"
   });
 });
 
@@ -30,24 +24,51 @@ app.post("/api/chat", async (req, res) => {
       });
     }
 
-    const response = await openai.responses.create({
-      model: "gpt-6.3-astra",
-      input: message
-    });
+    const apiKey = process.env.GEMINI_API_KEY;
 
-    res.json({
-      reply: response.output_text
-    });
+    if (!apiKey) {
+      throw new Error("Gemini API key is missing.");
+    }
+
+    const response = await fetch(
+      "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent",
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-goog-api-key": apiKey
+        },
+        body: JSON.stringify({
+          contents: [{
+            parts: [{ text: message }]
+          }]
+        })
+      }
+    );
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      console.error("Gemini error:", data);
+      throw new Error(data.error?.message || "Gemini request failed.");
+    }
+
+    const reply =
+      data.candidates?.[0]?.content?.parts
+        ?.map(part => part.text || "")
+        .join("") || "I couldn't generate a response.";
+
+    res.json({ reply });
 
   } catch (error) {
     console.error("AI request failed:", error.message);
 
     res.status(500).json({
-      error: "WILLIAMS AI could not respond. Please try again."
+      error: "NEXUS AI could not respond: " + error.message
     });
   }
 });
 
 app.listen(PORT, () => {
-  console.log("WILLIAMS AI 2.0 backend is running on port " + PORT);
+  console.log("NEXUS AI backend is running on port " + PORT);
 });
